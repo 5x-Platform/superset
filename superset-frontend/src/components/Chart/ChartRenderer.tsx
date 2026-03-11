@@ -45,6 +45,10 @@ import type { Dispatch } from 'redux';
 import ChartContextMenu, {
   ChartContextMenuRef,
 } from './ChartContextMenu/ChartContextMenu';
+import {
+  handleDrillToDashboard,
+  getDrillToDashboardConfig,
+} from './DrillToDashboard';
 
 // Types for filter values
 type FilterValue = string | number | boolean | null | undefined;
@@ -238,6 +242,20 @@ class ChartRenderer extends Component<ChartRendererProps, ChartRendererState> {
       onFilterMenuClose: this.props.onFilterMenuClose,
       onLegendStateChanged: this.handleLegendStateChanged,
       setDataMask: (dataMask: DataMask) => {
+        // Drill-to-dashboard: if the chart has a target dashboard configured
+        // and the feature flag is enabled, navigate instead of cross-filtering
+        const drillConfig = isFeatureEnabled(FeatureFlag.DrillToDashboard)
+          ? getDrillToDashboardConfig(
+              this.props.formData as unknown as JsonObject,
+            )
+          : undefined;
+
+        if (drillConfig?.targetDashboardId) {
+          handleDrillToDashboard(drillConfig, dataMask);
+          return;
+        }
+
+        // Default behavior: cross-filter on same dashboard
         this.props.actions?.updateDataMask?.(this.props.chartId, dataMask);
       },
       onLegendScroll: this.handleLegendScroll,

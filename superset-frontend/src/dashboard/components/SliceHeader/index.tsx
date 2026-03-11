@@ -25,7 +25,13 @@ import {
   useState,
 } from 'react';
 import { t } from '@apache-superset/core/translation';
-import { getExtensionsRegistry, QueryData } from '@superset-ui/core';
+import {
+  getExtensionsRegistry,
+  isFeatureEnabled,
+  FeatureFlag,
+  JsonObject,
+  QueryData,
+} from '@superset-ui/core';
 import {
   css,
   styled,
@@ -41,10 +47,12 @@ import { SliceHeaderControlsProps } from 'src/dashboard/components/SliceHeaderCo
 import FiltersBadge from 'src/dashboard/components/FiltersBadge';
 import CustomizationsBadge from 'src/dashboard/components/CustomizationsBadge';
 import { RootState } from 'src/dashboard/types';
-import { getSliceHeaderTooltip } from 'src/dashboard/util/getSliceHeaderTooltip';
 import { DashboardPageIdContext } from 'src/dashboard/containers/DashboardPage';
 import RowCountLabel from 'src/components/RowCountLabel';
-import { Link } from 'react-router-dom';
+import {
+  getDrillToDashboardConfig,
+  handleDrillToDashboard,
+} from 'src/components/Chart/DrillToDashboard/drillToDashboardHandler';
 
 const extensionsRegistry = getExtensionsRegistry();
 
@@ -216,32 +224,55 @@ const SliceHeader = forwardRef<HTMLDivElement, SliceHeaderProps>(
               0,
           );
 
-    const canExplore = !editMode && supersetCanExplore;
     const showRowLimitWarning =
       shouldShowRowLimitWarning && sqlRowCount >= rowLimit && rowLimit > 0;
 
+    // Check if drill-to-dashboard is configured for this chart
+    const drillConfig = isFeatureEnabled(FeatureFlag.DrillToDashboard)
+      ? getDrillToDashboardConfig(formData as unknown as JsonObject)
+      : undefined;
+    const hasDrillToDashboard = !!drillConfig?.targetDashboardId;
+
     useEffect(() => {
       const headerElement = headerRef.current;
-      if (canExplore) {
-        setHeaderTooltip(getSliceHeaderTooltip(sliceName));
-      } else if (
+      if (
         headerElement &&
         (headerElement.scrollWidth > headerElement.offsetWidth ||
           headerElement.scrollHeight > headerElement.offsetHeight)
       ) {
+        // Only show tooltip when title is truncated (to reveal full text)
         setHeaderTooltip(sliceName ?? null);
       } else {
         setHeaderTooltip(null);
       }
-    }, [sliceName, width, height, canExplore]);
+    }, [sliceName, width, height]);
 
     const exploreUrl = `/explore/?dashboard_page_id=${dashboardPageId}&slice_id=${slice.slice_id}`;
 
-    const renderExploreLink = (title: string) => (
-      <Link
-        to={exploreUrl}
+    const renderDrillToDashboardLink = (title: string) => (
+      <span
+        role="button"
+        tabIndex={0}
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (drillConfig) {
+            // eslint-disable-next-line no-console
+            console.log('[DrillToDashboard] Title clicked, triggering drill to dashboard', drillConfig.targetDashboardId);
+            handleDrillToDashboard(drillConfig, {}).catch((err) => {
+              // eslint-disable-next-line no-console
+              console.error('[DrillToDashboard] Handler failed:', err);
+            });
+          }
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && drillConfig) {
+            handleDrillToDashboard(drillConfig, {}).catch(() => {});
+          }
+        }}
         css={(theme: SupersetTheme) => css`
-          color: ${theme.colorText};
+          color: ${theme.colorPrimary};
+          cursor: pointer;
           text-decoration: none;
           :hover {
             text-decoration: underline;
@@ -250,7 +281,7 @@ const SliceHeader = forwardRef<HTMLDivElement, SliceHeaderProps>(
         `}
       >
         {title}
-      </Link>
+      </span>
     );
 
     return (
@@ -270,7 +301,9 @@ const SliceHeader = forwardRef<HTMLDivElement, SliceHeaderProps>(
                 onSaveTitle={updateSliceName}
                 showTooltip={false}
                 renderLink={
-                  canExplore && exploreUrl ? renderExploreLink : undefined
+                  hasDrillToDashboard
+                    ? renderDrillToDashboardLink
+                    : undefined
                 }
               />
             </div>

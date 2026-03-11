@@ -105,7 +105,106 @@ class CeleryConfig:
 
 CELERY_CONFIG = CeleryConfig
 
-FEATURE_FLAGS = {"ALERT_REPORTS": True, "DATASET_FOLDERS": True}
+FEATURE_FLAGS = {
+    "ALERT_REPORTS": True,
+    "DATASET_FOLDERS": True,
+    "DRILL_TO_DASHBOARD": True,
+    "EMBEDDED_SUPERSET": True,
+}
+
+# Embedding / Guest Token Configuration
+GUEST_ROLE_NAME = "Public"
+GUEST_TOKEN_JWT_SECRET = "superset-dev-guest-token-secret-change-in-prod"
+GUEST_TOKEN_JWT_EXP_SECONDS = 300  # 5 minutes
+GUEST_TOKEN_HEADER_NAME = "X-GuestToken"
+
+# Configure Public role with the built-in embedded dashboard permissions.
+# This grants the Public role read access to dashboards, charts, APIs, etc.
+# Without this, guest token users get 403 on API calls.
+PUBLIC_ROLE_LIKE = "Gamma"
+
+# Allow all domains for embedded dashboards in dev mode
+TALISMAN_ENABLED = False
+HTTP_HEADERS = {"X-Frame-Options": "ALLOWALL"}
+
+# Enable CORS for embedded mode
+ENABLE_CORS = True
+CORS_OPTIONS = {
+    "supports_credentials": True,
+    "allow_headers": ["*"],
+    "resources": ["*"],
+    "origins": ["*"],
+}
+
+# ============================================================================
+# Custom UI / Theming Configuration
+# ============================================================================
+# Brand name and logo (override for white-labeling)
+# APP_NAME = "My Analytics Platform"
+# APP_ICON = "/static/assets/images/custom-logo.png"
+# LOGO_TARGET_PATH = "/"
+# LOGO_TOOLTIP = "My Analytics Platform"
+
+# Allow admins to create custom themes via the UI
+ENABLE_UI_THEME_ADMINISTRATION = True
+
+# Extra color schemes for charts (registered in addition to built-in schemes)
+EXTRA_CATEGORICAL_COLOR_SCHEMES = [
+    {
+        "id": "custom_corporate",
+        "description": "Corporate brand colors",
+        "label": "Corporate",
+        "isDefault": False,
+        "colors": [
+            "#003f5c", "#2f4b7c", "#665191", "#a05195",
+            "#d45087", "#f95d6a", "#ff7c43", "#ffa600",
+        ],
+    },
+    {
+        "id": "custom_modern",
+        "description": "Modern vibrant palette",
+        "label": "Modern Vibrant",
+        "isDefault": False,
+        "colors": [
+            "#6366f1", "#8b5cf6", "#a855f7", "#d946ef",
+            "#ec4899", "#f43f5e", "#ef4444", "#f97316",
+            "#eab308", "#22c55e", "#14b8a6", "#06b6d4",
+        ],
+    },
+    {
+        "id": "custom_pastel",
+        "description": "Soft pastel colors for presentations",
+        "label": "Pastel",
+        "isDefault": False,
+        "colors": [
+            "#b5e48c", "#99d98c", "#76c893", "#52b69a",
+            "#34a0a4", "#168aad", "#1a759f", "#1e6091",
+            "#184e77",
+        ],
+    },
+]
+
+EXTRA_SEQUENTIAL_COLOR_SCHEMES = [
+    {
+        "id": "custom_heat",
+        "description": "Heat map gradient",
+        "label": "Heat",
+        "isDefault": False,
+        "colors": [
+            "#ffffb2", "#fecc5c", "#fd8d3c", "#f03b20", "#bd0026",
+        ],
+    },
+    {
+        "id": "custom_ocean",
+        "description": "Ocean depth gradient",
+        "label": "Ocean",
+        "isDefault": False,
+        "colors": [
+            "#e0f3db", "#a8ddb5", "#4eb3d3", "#2b8cbe", "#08589e",
+        ],
+    },
+]
+
 ALERT_REPORTS_NOTIFICATION_DRY_RUN = True
 WEBDRIVER_BASEURL = f"http://superset_app{os.environ.get('SUPERSET_APP_ROOT', '/')}/"  # When using docker compose baseurl should be http://superset_nginx{ENV{BASEPATH}}/  # noqa: E501
 # The base URL for the email report hyperlinks.

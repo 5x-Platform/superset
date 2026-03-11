@@ -60,6 +60,7 @@ import { usePermissions } from 'src/hooks/usePermissions';
 import { useDatasetDrillInfo } from 'src/hooks/apiResources/datasets';
 import { ResourceStatus } from 'src/hooks/apiResources/apiResources';
 import { useCrossFiltersScopingModal } from '../nativeFilters/FilterBar/CrossFilters/ScopingModal/useCrossFiltersScopingModal';
+import { useDrillToDashboardModal } from 'src/components/Chart/DrillToDashboard';
 import { ViewResultsModalTrigger } from './ViewResultsModalTrigger';
 
 const RefreshTooltip = styled.div`
@@ -159,6 +160,7 @@ const SliceHeaderControls = (
   const [openScopingModal, scopingModal] = useCrossFiltersScopingModal(
     props.slice.slice_id,
   );
+
   const history = useHistory();
 
   const queryMenuRef: RefObject<any> = useRef(null);
@@ -190,6 +192,24 @@ const SliceHeaderControls = (
     datasetResource.status === ResourceStatus.Complete
       ? datasetResource.result
       : undefined;
+
+  // Drill-to-dashboard configuration modal
+  const drillToDashboardColumns =
+    datasetResource.status === ResourceStatus.Complete
+      ? (datasetResource.result?.columns || []).map(
+          (c: { column_name: string }) => c.column_name,
+        )
+      : [];
+
+  const [openDrillToDashboardModal, drillToDashboardModal] =
+    useDrillToDashboardModal(
+      props.slice.slice_id,
+      props.slice.slice_name,
+      props.formData,
+      drillToDashboardColumns,
+      props.addSuccessToast || (() => {}),
+      props.addDangerToast || (() => {}),
+    );
 
   const refreshChart = () => {
     if (props.updatedDttm) {
@@ -280,6 +300,10 @@ const SliceHeaderControls = (
       }
       case MenuKeys.CrossFilterScoping: {
         openScopingModal();
+        break;
+      }
+      case MenuKeys.DrillToDashboard: {
+        openDrillToDashboardModal();
         break;
       }
       case MenuKeys.ViewResults: {
@@ -411,6 +435,13 @@ const SliceHeaderControls = (
     newMenuItems.push({
       key: MenuKeys.CrossFilterScoping,
       label: t('Cross-filtering scoping'),
+    });
+  }
+
+  if (isFeatureEnabled(FeatureFlag.DrillToDashboard)) {
+    newMenuItems.push({
+      key: MenuKeys.DrillToDashboard,
+      label: t('Drill to dashboard'),
     });
   }
 
@@ -605,6 +636,7 @@ const SliceHeaderControls = (
       />
 
       {canEditCrossFilters && scopingModal}
+      {drillToDashboardModal}
     </>
   );
 };

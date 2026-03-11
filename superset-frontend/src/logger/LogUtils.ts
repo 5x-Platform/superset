@@ -87,6 +87,7 @@ export const LOG_ACTIONS_SQLLAB_CREATE_CHART = 'sqllab_create_chart';
 export const LOG_ACTIONS_SQLLAB_LOAD_TAB_STATE = 'sqllab_load_tab_state';
 export const LOG_ACTIONS_SQLLAB_SWITCH_SOUTH_PANE_TAB =
   'sqllab_switch_south_pane_tab';
+export const LOG_ACTIONS_DRILL_TO_DASHBOARD = 'drill_to_dashboard';
 
 // Log event types --------------------------------------------------------------
 export const LOG_EVENT_TYPE_TIMING = new Set([
@@ -112,6 +113,7 @@ export const LOG_EVENT_TYPE_USER = new Set([
   LOG_ACTIONS_DASHBOARD_DOWNLOAD_AS_IMAGE,
   LOG_ACTIONS_DASHBOARD_DOWNLOAD_AS_PDF,
   LOG_ACTIONS_CHART_DOWNLOAD_AS_IMAGE,
+  LOG_ACTIONS_DRILL_TO_DASHBOARD,
 ]);
 
 export const LOG_EVENT_DATASET_TYPE_DATASET_CREATION = [

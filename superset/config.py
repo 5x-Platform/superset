@@ -727,6 +727,10 @@ DEFAULT_FEATURE_FLAGS: dict[str, bool] = {
     # @lifecycle: stable
     # @category: runtime_config
     "DRILL_BY": True,
+    # Enable drill-to-dashboard navigation (click chart data point to navigate to another dashboard)
+    # @lifecycle: experimental
+    # @category: runtime_config
+    "DRILL_TO_DASHBOARD": False,
     # Enable Druid JOINs (requires Druid version with JOIN support)
     # @lifecycle: stable
     # @category: runtime_config

@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<!--
+Licensed to the Apache Software Foundation (ASF) under one
+or more contributor license agreements.  See the NOTICE file
+distributed with this work for additional information
+regarding copyright ownership.  The ASF licenses this file
+to you under the Apache License, Version 2.0 (the
+"License"); you may not use this file except in compliance
+with the License.  You may obtain a copy of the License at
+
+  http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing,
+software distributed under the License is distributed on an
+"AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+KIND, either express or implied.  See the License for the
+specific language governing permissions and limitations
+under the License.
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Superset Embedded Dashboard Example</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Inter, Helvetica, Arial, sans-serif; background: #f5f5f5; }
+    .header { background: #20a7c9; color: white; padding: 16px 24px; }
+    .header h1 { font-size: 20px; font-weight: 600; }
+    .header p { font-size: 13px; opacity: 0.9; margin-top: 4px; }
+    .config-panel {
+      background: white; padding: 20px 24px; border-bottom: 1px solid #e0e0e0;
+      display: flex; gap: 16px; align-items: flex-end; flex-wrap: wrap;
+    }
+    .config-panel label { font-size: 13px; font-weight: 500; color: #333; display: block; margin-bottom: 4px; }
+    .config-panel input, .config-panel select {
+      padding: 8px 12px; border: 1px solid #d0d0d0; border-radius: 4px; font-size: 14px;
+    }
+    .config-panel button {
+      background: #20a7c9; color: white; border: none; padding: 8px 20px;
+      border-radius: 4px; cursor: pointer; font-size: 14px; font-weight: 500;
+    }
+    .config-panel button:hover { background: #1a8fa8; }
+    #dashboard-container { width: 100%; height: calc(100vh - 160px); padding: 0; }
+    #dashboard-container iframe { width: 100%; height: 100%; border: none; }
+    .status { padding: 8px 24px; background: #fff3cd; font-size: 13px; color: #664d03; }
+    .status.success { background: #d1e7dd; color: #0a5132; }
+    .status.error { background: #f8d7da; color: #842029; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>Embedded Dashboard Demo</h1>
+    <p>Example host application embedding a Superset dashboard via the Embedded SDK</p>
+  </div>
+
+  <div class="config-panel">
+    <div>
+      <label for="superset-url">Superset URL</label>
+      <input id="superset-url" type="text" value="http://localhost:8088" style="width: 240px;" />
+    </div>
+    <div>
+      <label for="dashboard-id">Embedded UUID</label>
+      <input id="dashboard-id" type="text" placeholder="UUID from embed config" style="width: 320px;" />
+    </div>
+    <div>
+      <label for="admin-user">Admin Username</label>
+      <input id="admin-user" type="text" value="admin" />
+    </div>
+    <div>
+      <label for="admin-pass">Admin Password</label>
+      <input id="admin-pass" type="password" value="admin" />
+    </div>
+    <button onclick="embedDashboard()">Embed Dashboard</button>
+  </div>
+
+  <div id="status" class="status" style="display: none;"></div>
+  <div id="dashboard-container"></div>
+
+  <script type="module">
+    // Import the Superset Embedded SDK
+    // In production, install via: npm install @superset-ui/embedded-sdk
+    // For this demo, we inline the core logic
+
+    function setStatus(msg, type = '') {
+      const el = document.getElementById('status');
+      el.textContent = msg;
+      el.className = 'status ' + type;
+      el.style.display = 'block';
+    }
+
+    async function getAccessToken(supersetUrl, username, password) {
+      const resp = await fetch(`${supersetUrl}/api/v1/security/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username,
+          password,
+          provider: 'db',
+          refresh: true,
+        }),
+      });
+      const data = await resp.json();
+      return data.access_token;
+    }
+
+    async function fetchGuestToken(supersetUrl, accessToken, dashboardId) {
+      // First get CSRF token
+      const csrfResp = await fetch(`${supersetUrl}/api/v1/security/csrf_token/`, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      const csrfData = await csrfResp.json();
+      const csrfToken = csrfData.result;
+
+      const resp = await fetch(`${supersetUrl}/api/v1/security/guest_token/`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+          'X-CSRFToken': csrfToken,
+        },
+        body: JSON.stringify({
+          user: { username: 'guest', first_name: 'Guest', last_name: 'User' },
+          resources: [{ type: 'dashboard', id: dashboardId }],
+          rls: [],
+        }),
+      });
+      const data = await resp.json();
+      return data.token;
+    }
+
+    window.embedDashboard = async function() {
+      const supersetUrl = document.getElementById('superset-url').value;
+      const dashboardUUID = document.getElementById('dashboard-id').value;
+      const username = document.getElementById('admin-user').value;
+      const password = document.getElementById('admin-pass').value;
+
+      if (!dashboardUUID) {
+        setStatus('Please enter the Embedded Dashboard UUID', 'error');
+        return;
+      }
+
+      try {
+        setStatus('Authenticating...');
+        const accessToken = await getAccessToken(supersetUrl, username, password);
+
+        setStatus('Fetching guest token...');
+        const guestToken = await fetchGuestToken(supersetUrl, accessToken, dashboardUUID);
+
+        setStatus('Embedding dashboard...', 'success');
+
+        // Create iframe manually (simulating what the SDK does)
+        const container = document.getElementById('dashboard-container');
+        container.innerHTML = '';
+
+        const iframe = document.createElement('iframe');
+        iframe.src = `${supersetUrl}/embedded/${dashboardUUID}`;
+        iframe.style.width = '100%';
+        iframe.style.height = '100%';
+        iframe.style.border = 'none';
+        iframe.sandbox = 'allow-same-origin allow-scripts allow-presentation allow-downloads allow-forms allow-popups';
+
+        // Pass guest token to iframe via postMessage after load
+        iframe.addEventListener('load', () => {
+          // The embedded app uses a MessageChannel for secure token exchange
+          const channel = new MessageChannel();
+          channel.port1.onmessage = (event) => {
+            if (event.data?.type === 'getGuestToken') {
+              channel.port1.postMessage(guestToken);
+            }
+          };
+
+          iframe.contentWindow.postMessage(
+            { type: 'guestTokenChannel', guestToken },
+            supersetUrl,
+            [channel.port2]
+          );
+
+          setStatus('Dashboard embedded successfully!', 'success');
+        });
+
+        container.appendChild(iframe);
+      } catch (err) {
+        setStatus(`Error: ${err.message}`, 'error');
+        console.error('Embed error:', err);
+      }
+    };
+  </script>
+</body>
+</html>
